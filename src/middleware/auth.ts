@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { getSupabaseClient } from '../db/index.ts';
+import { getSupabaseClient } from '../db/index.js';
 
 export interface AuthUser {
   uid: string;

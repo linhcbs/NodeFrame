@@ -4,7 +4,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { requireAuth, type AuthRequest } from './src/middleware/auth.ts';
+import { requireAuth, type AuthRequest } from './src/middleware/auth.js';
 import {
   createCreatorCollection,
   createCreatorFrame,
@@ -29,8 +29,8 @@ import {
   updateCreatorFrame,
   updateProfileName,
   upsertProfile,
-} from './src/db/repository.ts';
-import { isValidSlug } from './src/lib/slug.ts';
+} from './src/db/repository.js';
+import { isValidSlug } from './src/lib/slug.js';
 
 dotenv.config();
 

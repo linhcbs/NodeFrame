@@ -1,7 +1,7 @@
-import { getSupabaseClient } from './index.ts';
-import type { Database } from './database.types.ts';
-import { generateStarterFramePng } from '../lib/png-generator.ts';
-import { slugify } from '../lib/slug.ts';
+import { getSupabaseClient } from './index.js';
+import type { Database } from './database.types.js';
+import { generateStarterFramePng } from '../lib/png-generator.js';
+import { slugify } from '../lib/slug.js';
 
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 type MediaAssetRow = Database['public']['Tables']['media_assets']['Row'];

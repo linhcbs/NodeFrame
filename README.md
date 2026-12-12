@@ -159,7 +159,7 @@ npm run build
 ## 6. Production Deployment
 
 The repository uses a **Vite SPA (`dist/`) + Express (`/api/*`)** architecture backed by Supabase (PostgreSQL and Supabase Auth):
-- **Vercel:** `vercel.json` builds the Vite frontend into `dist/`, routes all `/api/*` requests to the catch-all Vercel Function in `api/[...route].ts` (which wraps `createApiApp()` from `server.ts`), and rewrites non-`/api` routes to `/index.html` for React Router.
+- **Vercel:** `vercel.json` builds the Vite frontend into `dist/`, routes all `/api/*` requests to the Vercel Function in `api/index.ts` (which wraps `createApiApp()` from `server.ts`), and rewrites non-`/api` routes to `/index.html` for React Router.
 - **Standalone Node.js server:** `tsx server.ts` runs `startServer()` to serve both `/api/*` and `dist/` (reads `process.env.PORT` or defaults to `3000`).
 
 ### Required Environment Variables in Production
@@ -183,7 +183,7 @@ Configure the following variables on your hosting runtime (note that `VITE_*` va
 2. **Set Vercel Environment Variables:**
    In **Vercel Dashboard → Project Settings → Environment Variables**, configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` for **Production** (and **Preview** if desired) before deploying.
 3. **Deploy:**
-   Import the repository in Vercel (or run `vercel --prod`). Vercel uses `vercel.json` automatically (`npm run build` → `dist/`, plus `api/[...route].ts` for `/api/*`).
+   Import the repository in Vercel (or run `vercel --prod`). Vercel uses `vercel.json` automatically (`npm run build` → `dist/`, plus `api/index.ts` for `/api/*`).
 4. **Update Supabase Redirect URLs:**
    Once deployed, add `https://<your-vercel-domain>` as **Site URL** and `https://<your-vercel-domain>/**` under **Authentication → URL Configuration → Redirect URLs** in Supabase.
 
@@ -350,7 +350,7 @@ npm run build
 ## 6. Triển khai Production
 
 Ứng dụng sử dụng kiến trúc **Vite SPA (`dist/`) + Express (`/api/*`)** kết hợp Supabase (PostgreSQL và Supabase Auth):
-- **Vercel:** `vercel.json` build Vite frontend ra `dist/`, định tuyến toàn bộ yêu cầu `/api/*` tới Vercel Function trong `api/[...route].ts` (gọi `createApiApp()` từ `server.ts`), và rewrite các route không phải `/api` về `/index.html` cho React Router.
+- **Vercel:** `vercel.json` build Vite frontend ra `dist/`, định tuyến toàn bộ yêu cầu `/api/*` tới Vercel Function trong `api/index.ts` (gọi `createApiApp()` từ `server.ts`), và rewrite các route không phải `/api` về `/index.html` cho React Router.
 - **Máy chủ Node.js độc lập:** `tsx server.ts` chạy `startServer()` để phục vụ cả `/api/*` và `dist/` (đọc `process.env.PORT` hoặc mặc định `3000`).
 
 ### Biến môi trường bắt buộc trên Production
@@ -374,7 +374,7 @@ Cấu hình các biến sau trên môi trường máy chủ triển khai (lưu �
 2. **Thiết lập biến môi trường trên Vercel:**
    Trong **Vercel Dashboard → Project Settings → Environment Variables**, thêm `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, và `VITE_SUPABASE_ANON_KEY` cho **Production** (và **Preview** nếu cần) trước khi deploy.
 3. **Deploy:**
-   Import kho lưu trữ vào Vercel (hoặc chạy `vercel --prod`). Vercel sẽ tự động dùng `vercel.json` (`npm run build` → `dist/`, kết hợp `api/[...route].ts` cho `/api/*`).
+   Import kho lưu trữ vào Vercel (hoặc chạy `vercel --prod`). Vercel sẽ tự động dùng `vercel.json` (`npm run build` → `dist/`, kết hợp `api/index.ts` cho `/api/*`).
 4. **Cập nhật Redirect URLs trên Supabase:**
    Sau khi deploy, thêm `https://<your-vercel-domain>` làm **Site URL** và `https://<your-vercel-domain>/**` vào **Authentication → URL Configuration → Redirect URLs** trong Supabase.
 

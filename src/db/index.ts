@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from './database.types.ts';
+import type { Database } from './database.types.js';
 
 declare global {
   var _supabaseAdmin: SupabaseClient<Database> | undefined;
