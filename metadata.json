@@ -1,0 +1,6 @@
+{
+  "name": "NodeFrame",
+  "description": "Create, organize, and share custom avatar frames and themed collections.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
