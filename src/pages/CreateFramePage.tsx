@@ -7,7 +7,7 @@ import { slugify } from '../lib/slug.ts';
 import { useToast } from '../context/ToastContext.tsx';
 import type { CreatorFrame } from '../types.ts';
 
-const SAMPLE_PORTRAIT_URL = '/src/assets/images/sample_portrait_student_1797055270464.jpg';
+const SAMPLE_PORTRAIT_URL = '/src/assets/images/sample.png';
 const MAX_FRAME_SIZE = 5 * 1024 * 1024;
 
 function checkPngTransparency(img: HTMLImageElement): boolean {
@@ -380,22 +380,20 @@ export function CreateFramePage() {
                     <button
                       type="button"
                       onClick={() => setPreviewMode('sample')}
-                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                        previewMode === 'sample'
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${previewMode === 'sample'
                           ? 'bg-[#203D6D] text-white'
                           : 'text-[#C5D2E8] hover:text-white'
-                      }`}
+                        }`}
                     >
                       With Sample Photo
                     </button>
                     <button
                       type="button"
                       onClick={() => setPreviewMode('frame')}
-                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                        previewMode === 'frame'
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${previewMode === 'frame'
                           ? 'bg-[#203D6D] text-white'
                           : 'text-[#C5D2E8] hover:text-white'
-                      }`}
+                        }`}
                     >
                       Frame Only
                     </button>

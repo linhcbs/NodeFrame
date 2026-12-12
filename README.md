@@ -34,7 +34,7 @@
   - Client-side HTML5 Canvas compositing (`photo` underneath, transparent PNG `frame` on top) so participant photos are never uploaded to or stored on the server.
   - Mouse and touch drag-to-reposition, scroll-wheel zoom, multi-touch pinch-to-zoom, zoom slider, and an optional alignment center guide.
   - Non-destructive image transformations via a compact toolbar: **Rotate Left (90° CCW)**, **Rotate Right (90° CW)**, **Flip Horizontally**, **Flip Vertically**, **Reset Rotation**, and **Reset Transformations** (all compatible with zoom and pan).
-  - Sample portrait preview option (`/src/assets/images/sample_portrait_student_1797055270464.jpg`).
+  - Sample portrait preview option (`/src/assets/images/sample.png`).
   - Lossless PNG export preserving original frame dimensions and transparency.
   - External **"The Noders PTNK"** link (`https://www.thenodersptnk.com/`) in desktop and mobile navigation menus opening in a new tab.
 
@@ -225,7 +225,7 @@ Configure the following variables on your hosting runtime (note that `VITE_*` va
   - Xử lý ghép ảnh hoàn toàn phía client bằng HTML5 Canvas (ảnh người dùng nằm dưới, khung PNG trong suốt nằm trên) — ảnh cá nhân của người tham gia không bị gửi lên hay lưu trữ trên máy chủ.
   - Hỗ trợ kéo để di chuyển bằng chuột/cảm ứng, cuộn chuột để zoom, chụm hai ngón (pinch-to-zoom) trên thiết bị di động, thanh trượt zoom và đường căn giữa tùy chọn.
   - Biến đổi ảnh không phá hủy dữ liệu gốc thông qua thanh công cụ gọn nhẹ: **Xoay trái 90° (Rotate Left)**, **Xoay phải 90° (Rotate Right)**, **Lật ngang (Flip H)**, **Lật dọc (Flip V)**, **Đặt lại góc xoay (Reset Rotation)** và **Đặt lại tất cả biến đổi (Reset)** (kết hợp mượt mà với zoom và kéo vị trí).
-  - Tùy chọn dùng thử với ảnh chân dung mẫu (`/src/assets/images/sample_portrait_student_1797055270464.jpg`).
+  - Tùy chọn dùng thử với ảnh chân dung mẫu (`/src/assets/images/sample.png`).
   - Xuất file PNG chất lượng cao giữ nguyên kích thước gốc và độ trong suốt của khung.
   - Liên kết ngoài **"The Noders PTNK"** (`https://www.thenodersptnk.com/`) hiển thị trên thanh điều hướng desktop và mobile, mở trong tab trình duyệt mới.
 

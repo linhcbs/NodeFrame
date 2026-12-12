@@ -25,7 +25,7 @@ import { recordFrameDownload } from '../lib/api.ts';
 import { createDownloadAttemptId } from '../lib/analytics.ts';
 import { useToast } from '../context/ToastContext.tsx';
 
-const SAMPLE_PORTRAIT_URL = '/src/assets/images/sample_portrait_student_1797055270464.jpg';
+const SAMPLE_PORTRAIT_URL = '/src/assets/images/sample.png';
 
 interface AvatarEditorProps {
   frameName: string;
@@ -450,9 +450,8 @@ export function AvatarEditor({
                 onPointerCancel={handlePointerUp}
                 onWheel={handleWheel}
                 style={{ touchAction: 'none' }}
-                className={`h-full w-full select-none ${
-                  photoImg ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
-                }`}
+                className={`h-full w-full select-none ${photoImg ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'
+                  }`}
               />
             )}
 
@@ -559,11 +558,10 @@ export function AvatarEditor({
           <div className="mx-auto mt-3 flex max-w-[520px] flex-wrap items-center justify-between gap-3 text-xs text-[#C5D2E8]">
             <span>
               {photoImg
-                ? `Drag to reposition · Scroll or pinch to zoom${
-                    orientationChanged
-                      ? ` · ${rotationDeg}°${mirrored ? ' · Mirrored' : ''}`
-                      : ''
-                  }`
+                ? `Drag to reposition · Scroll or pinch to zoom${orientationChanged
+                  ? ` · ${rotationDeg}°${mirrored ? ' · Mirrored' : ''}`
+                  : ''
+                }`
                 : 'Your photo is processed locally in your browser'}
             </span>
             <span className="font-mono-tabular">
@@ -701,11 +699,10 @@ export function AvatarEditor({
                   type="button"
                   onClick={() => setShowGrid((prev) => !prev)}
                   aria-pressed={showGrid}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                    showGrid
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${showGrid
                       ? 'border-[#91B3F5] bg-[#91B3F5]/20 text-white'
                       : 'border-[#3B5C92] bg-[#203D6D] text-[#C5D2E8] hover:text-white'
-                  }`}
+                    }`}
                 >
                   <Grid className="h-3.5 w-3.5" />
                   Center Guide
