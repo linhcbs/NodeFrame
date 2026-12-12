@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import http from 'node:http';
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -112,6 +113,7 @@ function isValidImageUrl(url: unknown): boolean {
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
   app.set('trust proxy', true);
   app.use(express.json({ limit: '8mb' }));
 
@@ -710,8 +712,40 @@ async function startServer() {
   // Vite dev middleware vs static production build
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(disableHmr ? { hmr: false, ws: false } : { ws: { server: httpServer } }),
+      },
+      ...(disableHmr
+        ? {
+          plugins: [
+            {
+              name: 'disable-hmr-client-ws',
+              enforce: 'post' as const,
+              transform(code: string, id: string) {
+                const cleanId = id.split('?')[0].replace(/\\/g, '/');
+                if (!cleanId.endsWith('/vite/dist/client/client.mjs')) {
+                  return null;
+                }
+                const wsStart = code.indexOf('let wsTransport = createWebSocketModuleRunnerTransport(');
+                const wsEnd = code.indexOf('let willUnload = false;');
+                if (wsStart !== -1 && wsEnd !== -1) {
+                  return {
+                    code:
+                      code.slice(0, wsStart) +
+                      'return { async connect() {}, async disconnect() {}, send() {} }; })());\n' +
+                      code.slice(wsEnd),
+                    map: null,
+                  };
+                }
+                return null;
+              },
+            },
+          ],
+        }
+        : {}),
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -723,7 +757,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`NodeFrame server running on http://0.0.0.0:${PORT}`);
   });
 }
