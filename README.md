@@ -114,12 +114,14 @@ To remove generated build artifacts:
 npm run clean
 ```
 
-To run the Express server in production mode against the built `dist/` directory:
+To build and run the Express server locally in production mode against `dist/` (reproducing Vercel's `dist/` + `/api/*` setup):
 ```bash
-NODE_ENV=production npm run start
+npm run start:prod
+# or manually:
+# npm run build && NODE_ENV=production npm run start
 ```
 
-> Note: `npm run preview` runs `vite preview` for static Vite output only and does **not** start Express `/api/*` routes. Use `NODE_ENV=production npm run start` to serve both `/api/*` and `dist/`.
+> Note: `npm run preview` runs `vite preview` for static Vite output only and does **not** start Express `/api/*` routes. Use `npm run start:prod` (or `NODE_ENV=production npm run start`) to serve both `/api/*` and `dist/`.
 
 ---
 
@@ -156,45 +158,40 @@ npm run build
 
 ## 6. Production Deployment
 
-The repository uses a Node.js + Express + Vite SPA architecture (`tsx server.ts`) backed by Supabase (PostgreSQL and Supabase Auth).
+The repository uses a **Vite SPA (`dist/`) + Express (`/api/*`)** architecture backed by Supabase (PostgreSQL and Supabase Auth):
+- **Vercel:** `vercel.json` builds the Vite frontend into `dist/`, routes all `/api/*` requests to the catch-all Vercel Function in `api/[...route].ts` (which wraps `createApiApp()` from `server.ts`), and rewrites non-`/api` routes to `/index.html` for React Router.
+- **Standalone Node.js server:** `tsx server.ts` runs `startServer()` to serve both `/api/*` and `dist/` (reads `process.env.PORT` or defaults to `3000`).
 
 ### Required Environment Variables in Production
 Configure the following variables on your hosting runtime (note that `VITE_*` variables must be present at `npm run build` time so Vite embeds them into `dist/`):
 
 | Variable | Required | Used By | Description |
 | :--- | :--- | :--- | :--- |
-| `NODE_ENV` | Yes | `server.ts` | Must be `production` so Express serves static files from `dist/` instead of Vite dev middleware. |
+| `NODE_ENV` | Standalone Node only | `server.ts` | Set to `production` when running `tsx server.ts` standalone so Express serves static files from `dist/` instead of Vite dev middleware (automatically set on Vercel). |
 | `SUPABASE_URL` | Yes | `src/db/index.ts` | Your Supabase project URL (`https://<project-ref>.supabase.co`). |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | `src/db/index.ts` | Your Supabase `service_role` key (or `SUPABASE_SECRET_KEY` as fallback). Server-side only; bypasses RLS. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | `src/db/index.ts` | Your Supabase `service_role` key (or `SUPABASE_SECRET_KEY` as fallback). Server-side only; never expose via `VITE_*`. |
 | `VITE_SUPABASE_URL` | Yes | `src/lib/supabase.ts` | Your Supabase project URL exposed to the browser client at Vite build time. |
 | `VITE_SUPABASE_ANON_KEY` | Yes | `src/lib/supabase.ts` | Your Supabase `anon` / publishable key exposed to the browser client at Vite build time. |
 | `DISABLE_HMR` | Optional | `vite.config.ts` | Set to `true` in dev/preview containers where file watching should be disabled. |
 
 *(Note: `.env.example` also contains `GEMINI_API_KEY` and `APP_URL`, which are template placeholders not currently read by the application.)*
 
-### Step-by-Step Production Deployment
-1. **Provision External Services:**
-   - Create a **Supabase** project and retrieve `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and the `anon` / publishable key from **Project Settings → API**.
-   - Under **Authentication → Providers → Email**, ensure Email sign-up/sign-in is enabled and add your production URL (`https://your-domain/**`) to **Authentication → URL Configuration → Redirect URLs**.
-2. **Apply Database Schema:**
-   Execute `supabase/migrations/0001_initial_schema.sql` in the Supabase SQL Editor (or via `supabase db push`) to create all tables, indexes, RLS policies, and RPC functions.
-3. **Install Dependencies & Build:**
-   ```bash
-   npm ci
-   npm run build
-   ```
-   *(If `tsx` is required at runtime in production, note it is currently listed under `devDependencies` in `package.json`, so either keep `devDependencies` installed or run `npm install` instead of `npm ci --omit=dev`.)*
-4. **Start the Server:**
-   ```bash
-   NODE_ENV=production npm run start
-   ```
+### Deploying to Vercel
+1. **Provision & Configure Supabase:**
+   - Run all migrations in `supabase/migrations/` in order (`0001_initial_schema.sql`, `0002_grant_service_role.sql`, `0003_auth_profiles_sync.sql`) in the Supabase SQL Editor.
+   - Under **Authentication → Providers → Email**, ensure Email sign-up/sign-in is enabled.
+2. **Set Vercel Environment Variables:**
+   In **Vercel Dashboard → Project Settings → Environment Variables**, configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` for **Production** (and **Preview** if desired) before deploying.
+3. **Deploy:**
+   Import the repository in Vercel (or run `vercel --prod`). Vercel uses `vercel.json` automatically (`npm run build` → `dist/`, plus `api/[...route].ts` for `/api/*`).
+4. **Update Supabase Redirect URLs:**
+   Once deployed, add `https://<your-vercel-domain>` as **Site URL** and `https://<your-vercel-domain>/**` under **Authentication → URL Configuration → Redirect URLs** in Supabase.
 
-### Missing Deployment Files & Gaps to Address
-Before deploying to an external platform (such as Cloud Run, a VPS, or Docker), note the following gaps identified in the current repository:
-1. **Fixed Port (`3000`):** `server.ts` hardcodes `const PORT = 3000` rather than reading `process.env.PORT`. Configure your platform/reverse proxy to route traffic to port `3000` (or update `server.ts` if your platform requires dynamic `PORT`).
-2. **No Container / PaaS Config:** There is no `Dockerfile`, `cloudbuild.yaml`, `Procfile`, or CI/CD workflow file in the repository.
-3. **`tsx` in `devDependencies`:** `npm run start` invokes `tsx server.ts`, and `tsx` is currently in `devDependencies` in `package.json`. Production builds that prune `devDependencies` will fail unless `tsx` is moved to `dependencies` or `devDependencies` remain installed.
-4. **Upload Storage Scaling Note:** Frame PNGs and collection covers are stored as base64 strings inside Supabase PostgreSQL (`media_assets` table, max 5 MB per upload, `express.json({ limit: '8mb' })`), rather than an external object store (such as Supabase Storage).
+### Deployment Notes & Scaling Caveats
+1. **Vercel 4.5 MB Serverless Payload Limit:** Vercel Functions enforce a 4.5 MB limit on HTTP request and response bodies. Base64 uploads via `/api/uploads/frame` and `/api/uploads/cover` or downloads via `/api/media/:id` exceeding ~3.3 MB raw binary (~4.5 MB base64 JSON) will fail on Vercel with `413` unless migrated to direct-to-Supabase Storage uploads.
+2. **No Container / PaaS Config:** There is no `Dockerfile`, `cloudbuild.yaml`, `Procfile`, or CI/CD workflow file in the repository for non-Vercel hosts.
+3. **`tsx` in `devDependencies`:** Standalone non-Vercel `npm run start` invokes `tsx server.ts` (`tsx` is in `devDependencies`), so keep `devDependencies` installed on standalone Node servers.
+4. **Upload Storage Scaling Note:** Frame PNGs and collection covers are stored as base64 strings inside Supabase PostgreSQL (`media_assets` table, max 5 MB per upload locally, `express.json({ limit: '8mb' })`), rather than an external object store (such as Supabase Storage).
 
 ---
 
@@ -308,12 +305,14 @@ Xóa các tệp build cũ:
 npm run clean
 ```
 
-Chạy máy chủ Express ở chế độ production phục vụ thư mục `dist/`:
+Build và chạy máy chủ Express ở chế độ production phục vụ thư mục `dist/` (mô phỏng giống môi trường Vercel `dist/` + `/api/*`):
 ```bash
-NODE_ENV=production npm run start
+npm run start:prod
+# hoặc chạy thủ công:
+# npm run build && NODE_ENV=production npm run start
 ```
 
-> Lưu ý: `npm run preview` chỉ chạy `vite preview` cho phần giao diện tĩnh và **không** khởi chạy các route API `/api/*` của Express. Hãy dùng `NODE_ENV=production npm run start` để phục vụ đồng thời `/api/*` và `dist/`.
+> Lưu ý: `npm run preview` chỉ chạy `vite preview` cho phần giao diện tĩnh và **không** khởi chạy các route API `/api/*` của Express. Hãy dùng `npm run start:prod` (hoặc `NODE_ENV=production npm run start`) để phục vụ đồng thời `/api/*` và `dist/`.
 
 ---
 
@@ -350,42 +349,37 @@ npm run build
 
 ## 6. Triển khai Production
 
-Ứng dụng sử dụng kiến trúc Node.js + Express + Vite SPA (`tsx server.ts`) kết hợp Supabase (PostgreSQL và Supabase Auth).
+Ứng dụng sử dụng kiến trúc **Vite SPA (`dist/`) + Express (`/api/*`)** kết hợp Supabase (PostgreSQL và Supabase Auth):
+- **Vercel:** `vercel.json` build Vite frontend ra `dist/`, định tuyến toàn bộ yêu cầu `/api/*` tới Vercel Function trong `api/[...route].ts` (gọi `createApiApp()` từ `server.ts`), và rewrite các route không phải `/api` về `/index.html` cho React Router.
+- **Máy chủ Node.js độc lập:** `tsx server.ts` chạy `startServer()` để phục vụ cả `/api/*` và `dist/` (đọc `process.env.PORT` hoặc mặc định `3000`).
 
 ### Biến môi trường bắt buộc trên Production
 Cấu hình các biến sau trên môi trường máy chủ triển khai (lưu ý các biến `VITE_*` cần có sẵn tại thời điểm chạy `npm run build` để Vite nhúng vào `dist/`):
 
 | Biến | Bắt buộc | Thành phần sử dụng | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `NODE_ENV` | Có | `server.ts` | Đặt là `production` để Express phục vụ tệp tĩnh từ `dist/` thay vì Vite dev middleware. |
+| `NODE_ENV` | Khi chạy Node độc lập | `server.ts` | Đặt là `production` khi chạy `tsx server.ts` độc lập để Express phục vụ tệp tĩnh từ `dist/` thay vì Vite dev middleware (Vercel tự thiết lập). |
 | `SUPABASE_URL` | Có | `src/db/index.ts` | URL dự án Supabase (`https://<project-ref>.supabase.co`). |
-| `SUPABASE_SERVICE_ROLE_KEY` | Có | `src/db/index.ts` | Khóa `service_role` của Supabase (hoặc `SUPABASE_SECRET_KEY`). Chỉ dùng phía server; bỏ qua RLS. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Có | `src/db/index.ts` | Khóa `service_role` của Supabase (hoặc `SUPABASE_SECRET_KEY`). Chỉ dùng phía server; tuyệt đối không đưa vào biến `VITE_*`. |
 | `VITE_SUPABASE_URL` | Có | `src/lib/supabase.ts` | URL dự án Supabase dùng cho trình duyệt tại thời điểm build Vite. |
 | `VITE_SUPABASE_ANON_KEY` | Có | `src/lib/supabase.ts` | Khóa `anon` / publishable của Supabase dùng cho trình duyệt tại thời điểm build Vite. |
 | `DISABLE_HMR` | Tùy chọn | `vite.config.ts` | Đặt là `true` trong các môi trường container cần tắt theo dõi file của Vite. |
 
 *(Lưu ý: `.env.example` có sẵn `GEMINI_API_KEY` và `APP_URL` từ template gốc nhưng mã nguồn ứng dụng hiện tại không sử dụng hai biến này.)*
 
-### Các bước triển khai Production
-1. **Khởi tạo dịch vụ bên ngoài:**
-   - Tạo dự án **Supabase** và lấy `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` cùng khóa `anon` / publishable tại **Project Settings → API**.
-   - Trong **Authentication → Providers → Email**, đảm bảo đã bật Email Auth và thêm URL production (`https://your-domain/**`) vào **Authentication → URL Configuration → Redirect URLs**.
-2. **Áp dụng lược đồ cơ sở dữ liệu:**
-   Chạy `supabase/migrations/0001_initial_schema.sql` trong Supabase SQL Editor (hoặc qua `supabase db push`) để tạo đầy đủ bảng, index, RLS policy và các hàm RPC.
-3. **Cài đặt thư viện & Build:**
-   ```bash
-   npm ci
-   npm run build
-   ```
-   *(Do `tsx` hiện nằm trong `devDependencies` của `package.json`, cần giữ `devDependencies` khi cài đặt hoặc không dùng cờ `--omit=dev` để `npm run start` chạy được.)*
-4. **Khởi chạy máy chủ:**
-   ```bash
-   NODE_ENV=production npm run start
-   ```
+### Triển khai lên Vercel
+1. **Khởi tạo & Cấu hình Supabase:**
+   - Chạy lần lượt các file migration trong `supabase/migrations/` (`0001_initial_schema.sql`, `0002_grant_service_role.sql`, `0003_auth_profiles_sync.sql`) trong Supabase SQL Editor.
+   - Trong **Authentication → Providers → Email**, đảm bảo đã bật Email sign-up/sign-in.
+2. **Thiết lập biến môi trường trên Vercel:**
+   Trong **Vercel Dashboard → Project Settings → Environment Variables**, thêm `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, và `VITE_SUPABASE_ANON_KEY` cho **Production** (và **Preview** nếu cần) trước khi deploy.
+3. **Deploy:**
+   Import kho lưu trữ vào Vercel (hoặc chạy `vercel --prod`). Vercel sẽ tự động dùng `vercel.json` (`npm run build` → `dist/`, kết hợp `api/[...route].ts` cho `/api/*`).
+4. **Cập nhật Redirect URLs trên Supabase:**
+   Sau khi deploy, thêm `https://<your-vercel-domain>` làm **Site URL** và `https://<your-vercel-domain>/**` vào **Authentication → URL Configuration → Redirect URLs** trong Supabase.
 
-### Các thông tin và cấu hình triển khai còn thiếu cần lưu ý
-Khi triển khai ra hạ tầng ngoài (như Cloud Run, VPS hoặc Docker), cần lưu ý các điểm hiện chưa có sẵn trong mã nguồn:
-1. **Cổng cố định (`3000`):** `server.ts` đang cố định `const PORT = 3000` chứ chưa đọc `process.env.PORT`. Cần cấu hình reverse proxy / nền tảng host chuyển tiếp lưu lượng vào cổng `3000` (hoặc cập nhật `server.ts` nếu nền tảng yêu cầu biến `PORT` động).
-2. **Chưa có tệp cấu hình Container / PaaS:** Kho lưu trữ chưa có `Dockerfile`, `cloudbuild.yaml`, `Procfile` hay workflow CI/CD.
-3. **`tsx` nằm trong `devDependencies`:** Lệnh `npm run start` gọi `tsx server.ts` trong khi `tsx` đang thuộc `devDependencies` ở `package.json`. Nếu môi trường production loại bỏ `devDependencies`, lệnh khởi động sẽ lỗi trừ khi chuyển `tsx` sang `dependencies` hoặc giữ lại `devDependencies`.
-4. **Lưu trữ tệp tải lên trong CSDL:** Ảnh khung PNG và ảnh bìa được lưu dưới dạng chuỗi base64 trong Supabase PostgreSQL (bảng `media_assets`, giới hạn tối đa 5 MB mỗi ảnh, `express.json({ limit: '8mb' })`), chưa tích hợp dịch vụ lưu trữ đối tượng ngoài (như Supabase Storage).
+### Lưu ý triển khai & mở rộng
+1. **Giới hạn payload 4.5 MB trên Vercel Functions:** Vercel Functions giới hạn body HTTP tối đa 4.5 MB cho mỗi request/response. Ảnh upload dạng base64 qua `/api/uploads/frame`, `/api/uploads/cover` hoặc trả về qua `/api/media/:id` lớn hơn ~3.3 MB (tương đương ~4.5 MB base64 JSON) sẽ bị lỗi `413` trên Vercel nếu chưa chuyển sang upload trực tiếp lên Supabase Storage.
+2. **Chưa có tệp cấu hình Container / PaaS:** Kho lưu trữ chưa có `Dockerfile`, `cloudbuild.yaml`, `Procfile` hay workflow CI/CD cho các hạ tầng ngoài Vercel.
+3. **`tsx` nằm trong `devDependencies`:** Khi chạy máy chủ Node độc lập ngoài Vercel (`npm run start`), `tsx` nằm trong `devDependencies`, nên cần giữ lại `devDependencies` khi cài đặt.
+4. **Lưu trữ tệp tải lên trong CSDL:** Ảnh khung PNG và ảnh bìa được lưu dưới dạng chuỗi base64 trong Supabase PostgreSQL (bảng `media_assets`, giới hạn tối đa 5 MB mỗi ảnh ở chế độ local, `express.json({ limit: '8mb' })`), chưa tích hợp dịch vụ lưu trữ đối tượng ngoài (như Supabase Storage).

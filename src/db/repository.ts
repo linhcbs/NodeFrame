@@ -279,6 +279,16 @@ export async function ensureStarterCatalog(): Promise<void> {
 
           if (createdFrame) {
             frameIdBySlug.set(createdFrame.slug, createdFrame.id);
+          } else {
+            await supabase.from('media_assets').delete().eq('id', asset.id);
+            const { data: conflictedFrame } = await supabase
+              .from('frames')
+              .select('id, slug')
+              .eq('slug', def.slug)
+              .maybeSingle();
+            if (conflictedFrame) {
+              frameIdBySlug.set(conflictedFrame.slug, conflictedFrame.id);
+            }
           }
         }
 
@@ -327,13 +337,23 @@ export async function ensureStarterCatalog(): Promise<void> {
             .maybeSingle();
           if (colError) throw colError;
 
-          if (createdCol) {
+          const resolvedCol =
+            createdCol ??
+            (
+              await supabase
+                .from('collections')
+                .select('id')
+                .eq('slug', col.slug)
+                .maybeSingle()
+            ).data;
+
+          if (resolvedCol) {
             for (let i = 0; i < col.frameSlugs.length; i++) {
               const fid = frameIdBySlug.get(col.frameSlugs[i]);
               if (fid) {
                 const { error: linkError } = await supabase.from('collection_frames').upsert(
                   {
-                    collection_id: createdCol.id,
+                    collection_id: resolvedCol.id,
                     frame_id: fid,
                     display_order: i,
                   },

@@ -36,7 +36,7 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 const MAX_FRAME_BYTES = 5 * 1024 * 1024;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -111,9 +111,11 @@ function isValidImageUrl(url: unknown): boolean {
   return url.startsWith('/api/media/') || url.startsWith('/src/assets/images/');
 }
 
-async function startServer() {
+/**
+ * Creates the Express application with all /api/* routes (shared across local dev/prod and Vercel Functions).
+ */
+export function createApiApp(): express.Express {
   const app = express();
-  const httpServer = http.createServer(app);
   app.set('trust proxy', true);
   app.use(express.json({ limit: '8mb' }));
 
@@ -709,6 +711,18 @@ async function startServer() {
     }
   });
 
+  // Catch-all JSON 404 for unknown /api/* routes so API clients never receive SPA HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found' });
+  });
+
+  return app;
+}
+
+export async function startServer() {
+  const app = createApiApp();
+  const httpServer = http.createServer(app);
+
   // Vite dev middleware vs static production build
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -762,7 +776,14 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+const isDirectExecution =
+  !process.env.VERCEL &&
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
