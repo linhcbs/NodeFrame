@@ -1,9 +1,15 @@
 import type { Request, Response, NextFunction } from 'express';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import { getSupabaseClient } from '../db/index.ts';
+
+export interface AuthUser {
+  uid: string;
+  email: string | null;
+  name: string | null;
+  picture: string | null;
+}
 
 export interface AuthRequest extends Request {
-  user?: DecodedIdToken;
+  user?: AuthUser;
 }
 
 export const requireAuth = async (
@@ -24,10 +30,33 @@ export const requireAuth = async (
   }
 
   try {
-    req.user = await adminAuth.verifyIdToken(token);
+    const supabase = getSupabaseClient();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser(token);
+
+    if (error || !user) {
+      res.status(401).json({ error: 'Unauthorized: Invalid or expired token' });
+      return;
+    }
+
+    const meta = user.user_metadata ?? {};
+    req.user = {
+      uid: user.id,
+      email: user.email ?? null,
+      name:
+        (typeof meta.full_name === 'string' && meta.full_name) ||
+        (typeof meta.name === 'string' && meta.name) ||
+        null,
+      picture:
+        (typeof meta.avatar_url === 'string' && meta.avatar_url) ||
+        (typeof meta.picture === 'string' && meta.picture) ||
+        null,
+    };
     next();
   } catch (error) {
-    console.error('Error verifying Firebase ID token:', error);
+    console.error('Error verifying Supabase access token:', error);
     res.status(401).json({ error: 'Unauthorized: Invalid or expired token' });
   }
 };

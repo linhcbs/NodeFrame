@@ -1,4 +1,4 @@
-import { authFetch } from './firebase.ts';
+import { authFetch } from './supabase.ts';
 import type {
   CreatorAnalytics,
   CreatorCollection,

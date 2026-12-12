@@ -1,28 +1,37 @@
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
-import * as schema from './schema.ts';
+import 'dotenv/config';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from './database.types.ts';
 
 declare global {
-  var _postgresPool: Pool | undefined;
+  var _supabaseAdmin: SupabaseClient<Database> | undefined;
 }
 
-export const createPool = () => {
-  if (!global._postgresPool) {
-    global._postgresPool = new Pool({
-      host: process.env['SQL_HOST'],
-      user: process.env['SQL_USER'],
-      password: process.env['SQL_PASSWORD'],
-      database: process.env['SQL_DB_NAME'],
-      max: 10,
-      connectionTimeoutMillis: 15000,
-    });
+/**
+ * Returns a singleton server-side Supabase client authenticated with the service role key.
+ */
+export function getSupabaseClient(): SupabaseClient<Database> {
+  if (!global._supabaseAdmin) {
+    const supabaseUrl = process.env['SUPABASE_URL']?.trim();
+    const supabaseServiceKey = (
+      process.env['SUPABASE_SERVICE_ROLE_KEY'] ||
+      process.env['SUPABASE_SECRET_KEY']
+    )?.trim();
 
-    global._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+    if (!supabaseUrl) {
+      throw new Error('SUPABASE_URL must be set in environment variables.');
+    }
+    if (!supabaseServiceKey) {
+      throw new Error('SUPABASE_SERVICE_ROLE_KEY must be set in environment variables.');
+    }
+
+    global._supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
     });
   }
-  return global._postgresPool;
-};
 
-const pool = createPool();
-export const db = drizzle(pool, { schema });
+  return global._supabaseAdmin;
+}

@@ -13,7 +13,7 @@ function getInitials(name?: string | null, email?: string | null): string {
 }
 
 export function Navbar() {
-  const { user, profile, loading, signIn, signOut } = useAuth();
+  const { user, profile, loading, openAuthModal, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -34,8 +34,14 @@ export function Navbar() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const displayName = profile?.displayName || user?.displayName || user?.email || 'Creator';
-  const initials = getInitials(profile?.displayName || user?.displayName, user?.email);
+  const metadataName =
+    typeof user?.user_metadata?.full_name === 'string'
+      ? user.user_metadata.full_name
+      : typeof user?.user_metadata?.name === 'string'
+        ? user.user_metadata.name
+        : null;
+  const displayName = profile?.displayName || metadataName || user?.email || 'Creator';
+  const initials = getInitials(profile?.displayName || metadataName, user?.email);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 ${
@@ -158,13 +164,22 @@ export function Navbar() {
               )}
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => signIn()}
-              className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#0C0F14] transition-colors hover:bg-[#EAF1FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#91B3F5] whitespace-nowrap shrink-0"
-            >
-              Sign in
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openAuthModal('signin')}
+                className="rounded-md px-3 py-2 text-sm font-medium text-[#C5D2E8] transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#91B3F5] whitespace-nowrap shrink-0"
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuthModal('signup')}
+                className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#0C0F14] transition-colors hover:bg-[#EAF1FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#91B3F5] whitespace-nowrap shrink-0"
+              >
+                Sign up
+              </button>
+            </div>
           )}
 
           <button

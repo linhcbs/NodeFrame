@@ -43,3 +43,14 @@
     10px -10px,
     -10px 0;
 }
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(12, 15, 20, 0.72);
+  backdrop-filter: blur(4px);
+}
