@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 
 export function Footer() {
   return (
@@ -10,6 +11,17 @@ export function Footer() {
           </Link>
           <p className="text-xs text-[#9BB0D4]">
             Custom avatar frames and themed collections. Participant photos stay on your device.
+          </p>
+          <p className="text-xs text-[#9BB0D4]">
+            Created by{' '}
+            <a
+              href="https://github.com/linhcbs"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#C5D2E8] underline-offset-4 hover:text-white hover:underline"
+            >
+              linhcbs
+            </a>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-6 text-sm">
@@ -25,6 +37,15 @@ export function Footer() {
           <Link to="/dashboard" className="hover:text-white">
             Dashboard
           </Link>
+          <a
+            href="https://github.com/linhcbs/NodeFrame"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 hover:text-white"
+          >
+            <span>GitHub</span>
+            <ArrowUpRight className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+          </a>
         </div>
       </div>
     </footer>
